@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::Parser;
-use configulator::{FieldInfo, FieldType, ScalarHint};
+use configulator::{ConfigulatorError, FieldInfo, FieldType, ScalarHint};
 use syn::ext::IdentExt;
 
 #[derive(Parser)]
@@ -201,6 +201,11 @@ fn run(args: &Args) -> Result<(), String> {
         return Err(format!("no structs found under {}", args.dir.display()));
     }
     let fields = build_fields(&args.r#type, &structs, &mut Vec::new())?;
+    check_flags(
+        &fields,
+        &args.flag_separator,
+        config_shorthand(&structs[&args.r#type])?,
+    )?;
 
     let body = if args.schema {
         configulator::__schema::json_schema(&fields, allows_unknown(&structs[&args.r#type]))
@@ -399,9 +404,39 @@ fn parse_attrs(attrs: &[syn::Attribute]) -> Result<Attrs, String> {
             } else if meta.path.is_ident("required") {
                 out.required = true;
             } else if meta.path.is_ident("short") {
-                out.short = Some(meta.value()?.parse::<syn::LitChar>()?.value());
+                let lit: syn::Lit = meta.value()?.parse()?;
+                let one = match &lit {
+                    syn::Lit::Char(c) => Some(c.value()),
+                    syn::Lit::Str(s) => {
+                        let val = s.value();
+                        let mut chars = val.chars();
+                        match (chars.next(), chars.next()) {
+                            (Some(c), None) => Some(c),
+                            _ => None,
+                        }
+                    }
+                    _ => None,
+                };
+                out.short = Some(one.ok_or_else(|| {
+                    syn::Error::new_spanned(
+                        &lit,
+                        "`short` must be one character, such as short = 'p'",
+                    )
+                })?);
             } else if meta.path.is_ident("env") {
-                out.env = Some(get(&meta)?);
+                let env = get(&meta)?;
+                if env != "-"
+                    && (env.is_empty()
+                        || !env
+                            .chars()
+                            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_'))
+                {
+                    return Err(meta.error(
+                        "`env = \"...\"` overrides must be uppercase A-Z, 0-9, and _ \
+                         (they are used verbatim in both configulator implementations)",
+                    ));
+                }
+                out.env = Some(env);
             } else if meta.path.is_ident("flag") {
                 out.flag = Some(get(&meta)?);
             } else {
@@ -412,6 +447,37 @@ fn parse_attrs(attrs: &[syn::Attribute]) -> Result<Attrs, String> {
         .map_err(|e| e.to_string())?;
     }
     Ok(out)
+}
+
+/// The `config_shorthand` of a struct: `Some('c')` unless the struct sets
+/// another, `None` when it sets `""`.
+fn config_shorthand(item: &syn::ItemStruct) -> Result<Option<char>, String> {
+    let mut short = Some('c');
+    for attr in &item.attrs {
+        if attr.path().is_ident("configulator") {
+            attr.parse_nested_meta(|meta| {
+                if meta.path.is_ident("config_shorthand") {
+                    let lit: syn::LitStr = meta.value()?.parse()?;
+                    let val = lit.value();
+                    let mut chars = val.chars();
+                    short = match (chars.next(), chars.next()) {
+                        (None, _) => None,
+                        (Some(c), None) => Some(c),
+                        _ => {
+                            return Err(meta.error(
+                                "`config_shorthand` must be one character, or \"\" to turn the check off",
+                            ))
+                        }
+                    };
+                } else if meta.input.peek(syn::Token![=]) {
+                    meta.value()?.parse::<syn::Expr>()?;
+                }
+                Ok(())
+            })
+            .map_err(|e| format!("{}: {e}", item.ident))?;
+        }
+    }
+    Ok(short)
 }
 
 fn allows_unknown(item: &syn::ItemStruct) -> bool {
@@ -485,9 +551,15 @@ fn build_fields(
     }
     stack.push(type_name.to_string());
 
+    if !item.generics.params.is_empty() {
+        return Err(format!(
+            "{type_name}: Config cannot be derived for generic structs"
+        ));
+    }
     let syn::Fields::Named(named) = &item.fields else {
         return Err(format!("{type_name} does not have named fields"));
     };
+    let config_short = config_shorthand(item)?;
 
     let mut out = Vec::new();
     for field in &named.named {
@@ -495,6 +567,7 @@ fn build_fields(
         let attrs = parse_attrs(&field.attrs).map_err(|e| format!("{type_name}.{ident}: {e}"))?;
         let config_name = attrs.name.clone().unwrap_or_else(|| ident.clone());
 
+        let fail = |msg: &str| format!("{type_name}.{ident}: {msg}");
         let mut ty = &field.ty;
         let mut optional = false;
         if let Some(seg) = last_ident(ty) {
@@ -503,6 +576,19 @@ fn build_fields(
                     ty = inner;
                     optional = true;
                 }
+            }
+        }
+        if optional {
+            match last_ident(ty).map(|s| s.ident.to_string()).as_deref() {
+                Some("Option") => {
+                    return Err(fail("Option<Option<T>> config fields are not supported"))
+                }
+                Some("Vec" | "HashMap" | "BTreeMap") => {
+                    return Err(fail(
+                        "Option of a collection is not supported; use an empty collection instead",
+                    ))
+                }
+                _ => {}
             }
         }
 
@@ -521,6 +607,7 @@ fn build_fields(
         let (field_type, scalar) = if let Some(seg) = last_ident(ty) {
             let id = seg.ident.to_string();
             match id.as_str() {
+                "bool" if attrs.nested => return Err(fail("`nested` cannot be applied to bool")),
                 "bool" => (FieldType::Bool, ScalarHint::Bool),
                 "Vec" => {
                     let elem = type_arg(seg, 0)
@@ -561,6 +648,47 @@ fn build_fields(
             (FieldType::Scalar, scalar_hint(ty))
         };
 
+        let file_only = matches!(
+            field_type,
+            FieldType::Map | FieldType::StructList(_) | FieldType::StructMap(_)
+        );
+        if file_only && attrs.env.as_deref().is_some_and(|e| e != "-") {
+            return Err(fail(
+                "`env = \"...\"` opt-in on a collection: collections are read only from files",
+            ));
+        }
+        if file_only && attrs.flag.as_deref().is_some_and(|f| f != "-") {
+            return Err(fail(
+                "`flag = \"...\"` opt-in on a collection: collections are read only from files",
+            ));
+        }
+        if attrs.default.is_some() && (file_only || matches!(field_type, FieldType::Struct(_))) {
+            return Err(fail(
+                "`default` is only supported on scalar and Vec-of-scalar fields",
+            ));
+        }
+        let skips_flag = attrs.flag.as_deref() == Some("-");
+        if let (Some(c), Some(short)) = (config_short, attrs.short) {
+            if c == short && !skips_flag {
+                return Err(fail(&format!(
+                    "short = '{c}' is the --config shorthand; pick another, or set \
+                     #[configulator(config_shorthand = \"...\")] to the shorthand \
+                     FileOptions uses (\"\" if the app has no config file)"
+                )));
+            }
+        }
+        if let Some(short) = attrs.short.filter(|_| !skips_flag) {
+            if let Some(other) = out
+                .iter()
+                .find(|f: &&FieldInfo| !f.skip_cli && f.short == Some(short))
+            {
+                return Err(fail(&format!(
+                    "short = '{short}' is already used by field {:?}",
+                    other.field_name
+                )));
+            }
+        }
+
         let env_segment = match attrs.env.as_deref() {
             Some(e) if e != "-" => e.to_string(),
             _ => config_name.to_uppercase().replace('-', "_"),
@@ -588,8 +716,80 @@ fn build_fields(
             field_type,
         });
     }
+    let mut seen: HashMap<String, &str> = HashMap::new();
+    for f in &out {
+        let folded = f.config_name.to_lowercase().replace('-', "_");
+        if let Some(prev) = seen.get(&folded) {
+            return Err(format!(
+                "{type_name}: config names {prev:?} and {:?} collide under case and -/_ folding",
+                f.config_name
+            ));
+        }
+        seen.insert(folded, f.config_name);
+    }
     stack.pop();
     Ok(out)
+}
+
+/// Fail like loading would when two flags of the tree share a long name or a
+/// shorthand, or one takes `--config`, `--help` or their shorthands.
+fn check_flags(fields: &[FieldInfo], sep: &str, config_short: Option<char>) -> Result<(), String> {
+    let mut longs: HashMap<String, String> = HashMap::new();
+    let mut shorts: HashMap<char, String> = HashMap::new();
+    longs.insert("help".into(), "help".into());
+    shorts.insert('h', "help".into());
+    if let Some(c) = config_short {
+        longs.insert("config".into(), "config".into());
+        shorts.insert(c, "config".into());
+    }
+    fn walk(
+        fields: &[FieldInfo],
+        prefix: &str,
+        sep: &str,
+        longs: &mut HashMap<String, String>,
+        shorts: &mut HashMap<char, String>,
+    ) -> Result<(), String> {
+        for f in fields {
+            if f.skip_cli {
+                continue;
+            }
+            let name = if prefix.is_empty() {
+                f.flag_segment.to_string()
+            } else {
+                format!("{prefix}{sep}{}", f.flag_segment)
+            };
+            match &f.field_type {
+                FieldType::Struct(sub) => {
+                    walk(sub, &name, sep, longs, shorts)?;
+                    continue;
+                }
+                FieldType::Map | FieldType::StructList(_) | FieldType::StructMap(_) => continue,
+                _ => {}
+            }
+            if longs.contains_key(&name) {
+                return Err(ConfigulatorError::FlagConflict {
+                    flag: name,
+                    shorthand: None,
+                    existing: String::new(),
+                }
+                .to_string());
+            }
+            if let Some(c) = f.short {
+                if let Some(existing) = shorts.get(&c) {
+                    return Err(ConfigulatorError::FlagConflict {
+                        flag: name,
+                        shorthand: Some(c),
+                        existing: existing.clone(),
+                    }
+                    .to_string());
+                }
+                shorts.insert(c, name.clone());
+            }
+            longs.insert(name.clone(), name);
+        }
+        Ok(())
+    }
+    walk(fields, "", sep, &mut longs, &mut shorts)
 }
 
 /// Order-preserving sample value tree for the JSON and TOML samples. The
@@ -1233,6 +1433,98 @@ bigs = [1, "18446744073709551615"]
             ),
         ] {
             assert_eq!(toml_string(input), want, "{input:?}");
+        }
+    }
+
+    fn check_src(src: &str) -> Result<(), String> {
+        let file = syn::parse_file(src).unwrap();
+        let mut structs = HashMap::new();
+        collect_items(&file.items, &mut structs);
+        let fields = build_fields("P", &structs, &mut Vec::new())?;
+        check_flags(&fields, ".", config_shorthand(&structs["P"])?)
+    }
+
+    #[test]
+    fn rejects_what_the_derive_rejects() {
+        let q = r#"#[derive(Config)] pub struct Q { #[configulator(name = "a", short = 'q')] pub a: u8 }"#;
+        for (body, want) in [
+            (
+                r#"#[configulator(name = "l", env = "L")] pub l: HashMap<String, String>"#,
+                "P.l: `env = \"...\"` opt-in on a collection",
+            ),
+            (
+                r#"#[configulator(name = "l", flag = "l", nested)] pub l: Vec<Q>"#,
+                "P.l: `flag = \"...\"` opt-in on a collection",
+            ),
+            (
+                r#"#[configulator(name = "my-name")] pub a: u8, #[configulator(name = "my_name")] pub b: u8"#,
+                "P: config names \"my-name\" and \"my_name\" collide",
+            ),
+            (
+                r#"#[configulator(name = "a", short = 'c')] pub a: u8"#,
+                "P.a: short = 'c' is the --config shorthand",
+            ),
+            (
+                r#"#[configulator(name = "s", nested, default = "x")] pub s: Q"#,
+                "P.s: `default` is only supported",
+            ),
+            (
+                r#"#[configulator(name = "x")] pub x: Option<Option<u16>>"#,
+                "P.x: Option<Option<T>>",
+            ),
+            (
+                r#"#[configulator(name = "x")] pub x: Option<Vec<u16>>"#,
+                "P.x: Option of a collection",
+            ),
+            (
+                r#"#[configulator(name = "x", short = "xy")] pub x: u8"#,
+                "P.x: `short` must be one character",
+            ),
+            (
+                r#"#[configulator(name = "x", nested)] pub x: bool"#,
+                "P.x: `nested` cannot be applied to bool",
+            ),
+            (
+                r#"#[configulator(name = "x", env = "low")] pub x: u8"#,
+                "P.x: `env = \"...\"` overrides must be uppercase",
+            ),
+            (
+                r#"#[configulator(name = "a", short = 'x')] pub a: u8, #[configulator(name = "b", short = 'x')] pub b: u8"#,
+                "P.b: short = 'x' is already used by field \"a\"",
+            ),
+            (
+                r#"#[configulator(name = "a", short = 'q')] pub a: u8, #[configulator(name = "s", nested)] pub s: Q"#,
+                "flag \"s.a\": shorthand \"q\" is already used by flag \"a\"",
+            ),
+            (
+                r#"#[configulator(name = "a", short = 'h')] pub a: u8"#,
+                "flag \"a\": shorthand \"h\" is already used by flag \"help\"",
+            ),
+            (
+                r#"#[configulator(name = "config")] pub a: String"#,
+                "flag \"config\" is already defined",
+            ),
+        ] {
+            let src = format!("{q}\n#[derive(Config)] pub struct P {{ {body} }}");
+            let err = check_src(&src).expect_err(body);
+            assert!(err.starts_with(want), "{body}: {err}");
+        }
+        let err = check_src(
+            "#[derive(Config)] pub struct P<T: Default> { #[configulator(name = \"t\")] pub t: T }",
+        )
+        .unwrap_err();
+        assert_eq!(err, "P: Config cannot be derived for generic structs");
+    }
+
+    #[test]
+    fn accepts_what_the_derive_accepts() {
+        for src in [
+            r#"#[derive(Config)] pub struct P { #[configulator(name = "a", short = 'x', flag = "-")] pub a: u8, #[configulator(name = "b", short = 'x')] pub b: u8 }"#,
+            r#"#[derive(Config)] #[configulator(config_shorthand = "")] pub struct P { #[configulator(name = "a", short = 'c')] pub a: u8, #[configulator(name = "config")] pub b: u8 }"#,
+            r#"#[derive(Config)] #[configulator(config_shorthand = "f")] pub struct P { #[configulator(name = "a", short = 'c')] pub a: u8 }"#,
+            r#"#[derive(Config)] pub struct P { #[configulator(name = "l", env = "-", flag = "-")] pub l: HashMap<String, String> }"#,
+        ] {
+            check_src(src).unwrap_or_else(|e| panic!("{src}: {e}"));
         }
     }
 
