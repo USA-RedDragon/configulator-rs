@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.2
+
+### Fixed
+
+- `configulator` reads only structs that derive `Config`. A struct of the same name used for something else, such as an API type, no longer replaces a config type. Before 0.5.1 that picked one of them, different from run to run, and wrote the wrong keys into the sample and the README table; 0.5.1 failed instead.
+- When two structs that derive `Config` share a name, the error names each one by file and module, including two in one file.
+
 ## 0.5.1
 
 ### Added

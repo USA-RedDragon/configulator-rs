@@ -311,9 +311,9 @@ fn update_markdown_file(path: &Path, table: &str, check: bool) -> Result<Update,
     Ok(Update::Written)
 }
 
-/// The structs found under `--dir`, by name. A name defined in more than one
-/// file is kept in `dups` with those files, and is an error when a config
-/// needs it.
+/// The structs that derive `Config` under `--dir`, by name. A name defined
+/// more than once is kept in `dups` with each place, and is an error when a
+/// config needs it.
 #[derive(Default)]
 struct Scan {
     structs: HashMap<String, syn::ItemStruct>,
@@ -333,7 +333,7 @@ impl Scan {
     fn lookup(&self, name: &str) -> Result<&syn::ItemStruct, String> {
         if let Some(files) = self.dups.get(name) {
             return Err(format!(
-                "type {name} is defined in more than one file: {}; point --dir at the crate that has the config",
+                "type {name} derives Config in more than one place: {}; rename one, or point --dir at the crate that has the config",
                 files.join(", ")
             ));
         }
@@ -376,28 +376,57 @@ fn collect_structs(dir: &Path) -> Result<Scan, String> {
     Ok(out)
 }
 
+fn derives_config(item: &syn::ItemStruct) -> bool {
+    item.attrs.iter().any(|attr| {
+        attr.path().is_ident("derive")
+            && attr
+                .parse_args_with(
+                    syn::punctuated::Punctuated::<syn::Path, syn::Token![,]>::parse_terminated,
+                )
+                .is_ok_and(|paths| {
+                    paths
+                        .iter()
+                        .any(|p| p.segments.last().is_some_and(|s| s.ident == "Config"))
+                })
+    })
+}
+
 fn collect_items(items: &[syn::Item], file: &str, out: &mut Scan) {
+    collect_in(items, file, "", out);
+}
+
+fn collect_in(items: &[syn::Item], file: &str, module: &str, out: &mut Scan) {
     for item in items {
         match item {
-            syn::Item::Struct(s) => {
+            syn::Item::Struct(s) if derives_config(s) => {
                 let name = s.ident.to_string();
+                let place = if module.is_empty() {
+                    file.to_string()
+                } else {
+                    format!("{file} (mod {module})")
+                };
                 match out.files.get(&name) {
                     None => {
-                        out.files.insert(name.clone(), file.to_string());
+                        out.files.insert(name.clone(), place);
                         out.structs.insert(name, s.clone());
                     }
                     Some(first) => {
                         let first = first.clone();
-                        let dups = out.dups.entry(name).or_insert_with(|| vec![first]);
-                        if !dups.iter().any(|f| f == file) {
-                            dups.push(file.to_string());
-                        }
+                        out.dups
+                            .entry(name)
+                            .or_insert_with(|| vec![first])
+                            .push(place);
                     }
                 }
             }
             syn::Item::Mod(m) => {
                 if let Some((_, items)) = &m.content {
-                    collect_items(items, file, out);
+                    let inner = if module.is_empty() {
+                        m.ident.to_string()
+                    } else {
+                        format!("{module}::{}", m.ident)
+                    };
+                    collect_in(items, file, &inner, out);
                 }
             }
             _ => {}
@@ -1590,7 +1619,7 @@ bigs = [1, "18446744073709551615"]
     }
 
     #[test]
-    fn a_type_in_two_files_is_an_error_only_when_used() {
+    fn a_type_in_two_places_is_an_error_only_when_used() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::create_dir(dir.path().join("src")).unwrap();
         let cfg = |name: &str| {
@@ -1598,8 +1627,16 @@ bigs = [1, "18446744073709551615"]
                 "#[derive(Config)] pub struct {name} {{ #[configulator(name = \"a\")] pub a: u8 }}"
             )
         };
-        std::fs::write(dir.path().join("src/a.rs"), cfg("Http") + &cfg("Root")).unwrap();
-        std::fs::write(dir.path().join("src/b.rs"), cfg("Http")).unwrap();
+        std::fs::write(
+            dir.path().join("src").join("a.rs"),
+            cfg("Http") + &cfg("Root"),
+        )
+        .unwrap();
+        std::fs::write(
+            dir.path().join("src").join("b.rs"),
+            format!("mod net {{ {} }}", cfg("Http")),
+        )
+        .unwrap();
         let structs = collect_structs(dir.path()).unwrap();
         build_fields("Root", &structs, &mut Vec::new()).unwrap();
         let err = build_fields("Http", &structs, &mut Vec::new()).unwrap_err();
@@ -1607,8 +1644,45 @@ bigs = [1, "18446744073709551615"]
         let b = dir.path().join("src").join("b.rs").display().to_string();
         assert_eq!(
             err,
-            format!("type Http is defined in more than one file: {a}, {b}; point --dir at the crate that has the config")
+            format!("type Http derives Config in more than one place: {a}, {b} (mod net); rename one, or point --dir at the crate that has the config")
         );
+    }
+
+    #[test]
+    fn same_file_modules_are_named() {
+        let src = "mod config { #[derive(Config)] pub struct Ruleset { #[configulator(name = \"a\")] pub a: u8 } }\n\
+                   mod policy { #[derive(configulator::Config)] pub struct Ruleset { #[configulator(name = \"b\")] pub b: u8 } }";
+        let file = syn::parse_file(src).unwrap();
+        let mut structs = Scan::default();
+        collect_items(&file.items, "src/lib.rs", &mut structs);
+        assert_eq!(
+            structs.lookup("Ruleset").unwrap_err(),
+            "type Ruleset derives Config in more than one place: src/lib.rs (mod config), src/lib.rs (mod policy); rename one, or point --dir at the crate that has the config"
+        );
+    }
+
+    #[test]
+    fn a_struct_without_derive_config_does_not_shadow_one_with_it() {
+        let src = "mod config {\n\
+                       #[derive(Config)] pub struct AppConfig { #[configulator(name = \"rules\", nested)] pub rules: Ruleset }\n\
+                       #[derive(Config, Debug)] pub struct Ruleset { #[configulator(name = \"enforce\")] pub enforce: bool }\n\
+                   }\n\
+                   mod github { #[derive(serde::Deserialize)] pub struct Ruleset { pub id: u64, pub name: String } }";
+        let file = syn::parse_file(src).unwrap();
+        for order in [false, true] {
+            let mut structs = Scan::default();
+            let mut items = file.items.clone();
+            if order {
+                items.reverse();
+            }
+            collect_items(&items, "src/lib.rs", &mut structs);
+            let fields = build_fields("AppConfig", &structs, &mut Vec::new()).unwrap();
+            let FieldType::Struct(sub) = &fields[0].field_type else {
+                panic!("rules is not a struct");
+            };
+            let names: Vec<_> = sub.iter().map(|f| f.config_name).collect();
+            assert_eq!(names, ["enforce"]);
+        }
     }
 
     #[test]
