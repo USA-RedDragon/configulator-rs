@@ -101,7 +101,7 @@ let result = Configulator::<AppConfig>::new()
 ```
 <!-- /docgen:code -->
 
-This works for a path the program knows when it builds the options, such as one from its own environment variable. `--config` is parsed during the load, after the options exist. To pick the loader from `--config`, implement `FileLoader` yourself. It receives the file contents and not the path, so match on the content, or parse the arguments before the load and set `explicit` from them.
+This works for a path the program knows when it builds the options, such as one from its own environment variable. `--config` is parsed during the load, after the options exist, so the loader cannot depend on it. To accept any format from `--config`, implement `FileLoader` yourself. It receives only the file contents, so it has to detect the format from the contents.
 
 ### Strict types
 

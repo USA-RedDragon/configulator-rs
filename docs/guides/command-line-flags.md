@@ -271,7 +271,19 @@ For more information, try '--help'.
 ```
 <!-- /docgen:output -->
 
-**Two flags with the same name or shorthand.** The load returns `FlagConflict` and does not panic. It happens when two fields produce one flag name, or a field and a custom arg on the command share one. The two ports here both use `flag = "port"`:
+**Two fields of one struct with the same `short`.** This does not compile. The derive names the first field that has the letter:
+
+<!-- docgen:code file=configulator/tests/ui/short-duplicate.stderr -->
+```
+error: short = 'p' is already used by field "listen"
+ --> tests/ui/short-duplicate.rs:9:5
+  |
+9 |     peer: u16,
+  |     ^^^^
+```
+<!-- /docgen:code -->
+
+**Two flags with the same name or shorthand at load.** The load returns `FlagConflict` and does not panic. It happens when two fields produce one long flag name, when two structs share a `short`, because each struct is checked on its own at compile time, or when a field and a custom arg on the command share a name or shorthand. The two ports here both use `flag = "port"`:
 
 <!-- docgen:code file=docs-examples/src/conflicts.rs symbol=TwoPorts -->
 ```rust
