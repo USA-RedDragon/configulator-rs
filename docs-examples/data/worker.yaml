@@ -1,0 +1,4 @@
+level: DEBUG
+listen: 0.0.0.0:9443
+timeout: 1m30s
+token: tok_a1b2c3

@@ -1,0 +1,8 @@
+// The log level of the app.
+{
+  "log-level": "warn",
+  "http": {
+    // The port to listen on.
+    "port": 8443
+  }
+}

@@ -1,0 +1,11 @@
+limits:
+  requests: 100
+tls:
+  cert: /etc/web/cert.pem
+backends:
+  - url: http://10.0.0.1
+  - url: http://10.0.0.2
+    weight: 3
+zones:
+  east:
+    url: http://east.example.com

@@ -1,0 +1,7 @@
+# Sample configuration
+# log level: debug, info, warn or error
+log-level: "info"
+http:
+  # address to listen on
+  host: "localhost"
+  port: 8080

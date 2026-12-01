@@ -1,0 +1,4 @@
+log-level: warn
+http:
+  host: example.com
+  port: 8443
