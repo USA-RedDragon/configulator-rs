@@ -392,7 +392,9 @@ fn parse_attrs(attrs: &[syn::Attribute]) -> Result<Attrs, String> {
             } else if meta.path.is_ident("default") {
                 let default = get(&meta)?;
                 if default.is_empty() {
-                    return Err(meta.error("empty default; remove it"));
+                    return Err(meta.error(
+                        "empty default; remove it, the field's zero value is used without a default",
+                    ));
                 }
                 out.default = Some(default);
             } else if meta.path.is_ident("description") {
