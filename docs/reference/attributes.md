@@ -110,13 +110,13 @@ Each field takes one `#[configulator(...)]` attribute. A field with none is load
 | `default` | string | The value when no layer sets one, parsed like a value from the environment. A list default splits on the array separator, `,` unless [`with_array_separator`](builder.md#with_array_separatorimpl-intostring) sets another. A field with no default starts at its zero value. |
 | `description` | string | The help text of the flag, and the Description of the generated table, sample and schema. |
 | `nested` | none | The field is a struct that also derives `Config`, or an `Option`, `Vec` or map of one. Its keys go under this field's name. |
-| `required` | none | Loading fails with `Required` when no layer sets the field. A default does not count. On a nested struct, any key set inside it counts. Inside an `Option` struct, it is checked only when the struct is set. Inside a list or map, it is checked for each element. |
+| `required` | none | Loading fails with `Required` when no layer sets the field. A default counts as setting it, so give a required field no default. On a nested struct, any key set inside it counts. Inside an `Option` struct, it is checked only when the struct is set. Inside a list or map, it is checked for each element. |
 | `secret` | none | The value never shows: not in `print_config()`, error messages, `--help`, or the generated table, sample and schema. |
 | `short` | char | The one-letter flag, such as `short = 'p'` for `-p`. |
 | `env` | string | Replaces this level's part of the variable name, in uppercase. `env = "-"` gives the field, and every field under it, no variable. |
 | `flag` | string | Replaces this level's part of the flag name. `flag = "-"` gives the field, and every field under it, no flag. |
 
-A `short` cannot be `h`, which is `--help`. It cannot be `V` when the command has a version, which is `--version`. It cannot be `c`, which is `--config` when a config file is turned on; that one is a compile error, and the other two fail when loading starts with `FlagConflict`.
+A `short` cannot be `h`, which is `--help`. It cannot be `V` when the command has a version, which is `--version`. It cannot be `c`, which is `--config` when a config file is turned on. Two fields of one struct cannot share a `short`. `c` and a shared `short` in one struct are compile errors. The others, and a `short` shared with a field of another struct, fail when loading starts, with `FlagConflict`.
 
 ## Struct attributes
 
@@ -184,6 +184,18 @@ error: short = 'c' is the --config shorthand; pick another, or set #[configulato
   |
 6 |     concurrency: u32,
   |     ^^^^^^^^^^^
+```
+<!-- /docgen:code -->
+
+### Two fields with one `short`
+
+<!-- docgen:code file=configulator/tests/ui/short-duplicate.stderr -->
+```
+error: short = 'p' is already used by field "listen"
+ --> tests/ui/short-duplicate.rs:9:5
+  |
+9 |     peer: u16,
+  |     ^^^^
 ```
 <!-- /docgen:code -->
 

@@ -56,6 +56,8 @@ Pick one of `--schema`, `--sample`, `--markdown` or `--completions`. `--type` na
 
 Pass the same `--env-prefix`, `--env-separator` and `--flag-separator` as the options of your program, or the Markdown table shows names your program does not read.
 
+The command rejects the declarations that the derive rejects, with the same messages, so it never documents a struct that does not compile. It also rejects flags that would clash when the program loads: two with one name or shorthand, or one that takes `--config`, `-c`, `--help` or `-h`. A struct with `config_shorthand = ""` has no `--config` to clash with.
+
 ## Exit status
 
 | Status | Meaning |
