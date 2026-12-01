@@ -151,7 +151,7 @@ Options:
 
 ### Generated documentation
 
-`configulator --markdown` marks the field as secret and leaves the default column empty, although `api.key` has one. A collection of structs has no env var or flag, so its row shows `—`:
+`configulator --markdown` marks the field as secret and leaves the default column empty, although `api.key` has one. A collection of structs has no env var or flag, so its env and flag cells hold a dash:
 
 <!-- docgen:configulator crate=docs-examples type=secrets_app::SecretsApp env=MYAPP_ -->
 | Key             | Type            | Default          | Environment         | Flag            | Description                |
