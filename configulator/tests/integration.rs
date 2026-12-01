@@ -2291,3 +2291,45 @@ fn markdown_escapes_control_characters_like_go() {
     assert!(md.contains("line\\nbreak"), "{md}");
     assert_eq!(md.lines().count(), 5, "{md}");
 }
+
+#[derive(Config, Debug)]
+struct TomlHttpConfig {
+    #[configulator(name = "log-level", default = "info")]
+    log_level: String,
+    #[configulator(name = "http", nested)]
+    http: TomlHttp,
+}
+
+#[derive(Config, Debug)]
+struct TomlHttp {
+    #[configulator(name = "port", default = "8080")]
+    port: u16,
+}
+
+fn load_toml(contents: &str) -> Result<TomlHttpConfig, ConfigulatorError> {
+    let mut f = tempfile::Builder::new().suffix(".toml").tempfile().unwrap();
+    f.write_all(contents.as_bytes()).unwrap();
+    Configulator::<TomlHttpConfig>::new()
+        .with_file(FileOptions {
+            explicit: Some(f.path().to_path_buf()),
+            ..FileOptions::new(serde_loader(|s| toml::from_str(s)))
+        })
+        .load_without_validation()
+}
+
+#[test]
+fn toml_decode_errors_are_one_line() {
+    let config = load_toml("log-level = \"debug\"\n\n[http]\nport = 80\n").unwrap();
+    assert_eq!((config.log_level.as_str(), config.http.port), ("debug", 80));
+
+    let err = load_toml("log-level = \"info\"\n\n[http]\nport = \"80\"\n").unwrap_err();
+    let msg = err.to_string();
+    assert!(!msg.contains('\n'), "{msg}");
+    assert!(
+        msg.ends_with("http.port: invalid type: string \"80\", expected u16 at line 4, column 8")
+            || msg.ends_with(
+                "http.port: invalid type: string \"80\", expected an integer at line 4, column 8"
+            ),
+        "{msg}"
+    );
+}

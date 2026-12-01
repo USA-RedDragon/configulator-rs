@@ -115,18 +115,69 @@ fn parse<C: HasShadow>(
 
 fn tidy_decode_message(message: String) -> String {
     use crate::shadow::__private::{de_message, de_pathed, unknown_field};
+    let (core, at) = split_location(&message);
     if !de_pathed() {
-        if let Some(key) = unknown_field(&message) {
-            return format!("{key}: {message}");
+        if let Some(key) = unknown_field(core) {
+            return format!("{key}: {core}{at}");
         }
-        return message;
+        return format!("{core}{at}");
     }
     let ours = de_message();
+    let ours = ours.trim_end();
     if ours.contains(" at line ") {
-        return ours;
+        return ours.to_string();
+    }
+    format!("{ours}{at}")
+}
+
+/// Split a decoder message into its text and its ` at line ...` location.
+/// A multi-line message, as TOML gives, has the location on its first line,
+/// a snippet of the file, and the text on its last line; the snippet is
+/// dropped so every format reads the same.
+fn split_location(message: &str) -> (&str, &str) {
+    let message = message.trim_end();
+    if message.contains('\n') {
+        let first = message.lines().next().unwrap_or_default();
+        let at = first.find(" at line ").map_or("", |i| &first[i..]);
+        let text = message
+            .lines()
+            .rev()
+            .find(|l| !l.trim().is_empty())
+            .unwrap_or_default()
+            .trim();
+        return (text, at);
     }
     match message.rfind(" at line ") {
-        Some(i) => format!("{ours}{}", &message[i..]),
-        None => ours,
+        Some(i) => (&message[..i], &message[i..]),
+        None => (message, ""),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::split_location;
+
+    #[test]
+    fn splits_one_line_and_toml_messages() {
+        assert_eq!(
+            split_location("invalid type: string \"8\", expected an integer at line 2 column 9"),
+            (
+                "invalid type: string \"8\", expected an integer",
+                " at line 2 column 9"
+            )
+        );
+        assert_eq!(
+            split_location("duplicate field `a`"),
+            ("duplicate field `a`", "")
+        );
+        assert_eq!(
+            split_location(
+                "TOML parse error at line 4, column 8\n  |\n4 | port = \"8\"\n  |        ^^^\nhttp.port: invalid type: string \"8\", expected an integer\n"
+            ),
+            (
+                "http.port: invalid type: string \"8\", expected an integer",
+                " at line 4, column 8"
+            )
+        );
     }
 }

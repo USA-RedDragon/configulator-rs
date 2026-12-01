@@ -11,6 +11,7 @@
 - Two fields of one struct with the same `short` are a compile error. This used to compile and then fail every load with `FlagConflict`.
 - `configulator` rejects every declaration that the derive rejects, with the same message, instead of printing docs for a struct that does not compile: `env` or `flag` on a collection, an `env` name that is not uppercase, a `default` on a nested struct or collection, `Option<Option<T>>`, `Option` of a collection, `nested` on a `bool`, a generic struct, colliding key names, `short = 'c'`, and two fields with one `short`. It also rejects flags that would fail the load with `FlagConflict`.
 - Clearer compile errors for a `short` of more than one character and for `env` or `flag` on a collection.
+- A TOML decode error is one line, like YAML and JSON: the key path, the reason, and the line and column. It used to include a snippet of the file and repeat the reason.
 
 ## 0.5.0
 

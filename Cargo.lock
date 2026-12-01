@@ -165,6 +165,7 @@ dependencies = [
  "serde_json",
  "serde_yaml_ng",
  "tempfile",
+ "toml 0.9.12+spec-1.1.0",
  "trybuild",
  "unicode-properties",
 ]
