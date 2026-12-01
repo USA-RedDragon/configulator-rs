@@ -1,0 +1,5 @@
+error: short = 'p' is already used by field "listen"
+ --> tests/ui/short-duplicate.rs:9:5
+  |
+9 |     peer: u16,
+  |     ^^^^

@@ -488,6 +488,20 @@ fn derive_config_impl(input: &DeriveInput) -> Result<TokenStream2, syn::Error> {
             ));
         }
     }
+    let mut shorts: std::collections::HashMap<char, &FieldModel> = std::collections::HashMap::new();
+    for m in model.iter().filter(|m| !m.skip_cli) {
+        if let Some(c) = m.attrs.short {
+            if let Some(prev) = shorts.insert(c, m) {
+                return Err(syn::Error::new_spanned(
+                    &m.ident,
+                    format!(
+                        "short = '{c}' is already used by field {:?}",
+                        prev.ident.unraw().to_string()
+                    ),
+                ));
+            }
+        }
+    }
     let shadow_ident = format_ident!("__{}Shadow", name);
 
     let shadow_struct = emit_shadow_struct(&cr, vis, &shadow_ident, &model, &struct_attrs);

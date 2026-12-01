@@ -1257,6 +1257,13 @@ struct ShortCConfig {
 struct DuplicateShortConfig {
     #[configulator(name = "port", short = 'p', default = "1")]
     port: u16,
+    #[configulator(name = "dir", nested)]
+    dir: DuplicateShortInner,
+}
+
+#[allow(dead_code)]
+#[derive(Config, Debug)]
+struct DuplicateShortInner {
     #[configulator(name = "path", short = 'p', default = "x")]
     path: String,
 }
@@ -1289,8 +1296,9 @@ fn flag_conflicts_are_errors_not_panics() {
             err,
             ConfigulatorError::FlagConflict {
                 shorthand: Some('p'),
-                ..
-            }
+                ref flag,
+                ref existing,
+            } if flag == "dir.path" && existing == "port"
         ),
         "{err}"
     );
