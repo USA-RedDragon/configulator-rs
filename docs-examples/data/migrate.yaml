@@ -1,0 +1,4 @@
+log-level: debug
+http:
+  host: example.com
+  port: 9090
