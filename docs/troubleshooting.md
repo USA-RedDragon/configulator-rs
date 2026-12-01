@@ -1,6 +1,6 @@
 ## Rust
 
-The messages below come from running `docs-examples/examples/errors.rs` with the case name as its argument, from the compile errors in `configulator/tests/ui`, and from the `configulator` command. Every error is a variant of `ConfigulatorError`; see [Errors](reference/errors.md).
+The messages below come from running `docs-examples/examples/errors.rs` with the case name as its argument, from the compile errors in `configulator/tests/ui` and the doctests of `docs-examples/src/troubleshoot_compile.rs`, and from the `configulator` command. Every error is a variant of `ConfigulatorError`; see [Errors](reference/errors.md).
 
 ### Two flags have the same name
 
@@ -224,78 +224,25 @@ In Rust the derive generates the loading code again on every build, so the code 
 
 A field whose type is a struct with `#[derive(Config)]` needs `nested`. Without it, the compiler treats the type as a scalar and asks for `FromStr`:
 
-<!-- docgen:code file=docs-examples/tests/ui/troubleshoot_missing_nested.stderr -->
-```
-error[E0277]: the trait bound `Inner: FromStr` is not satisfied
-  --> tests/ui/troubleshoot_missing_nested.rs:12:16
-   |
-12 |     pub inner: Inner,
-   |                ^^^^^ unsatisfied trait bound
-   |
-help: the trait `FromStr` is not implemented for `Inner`
-  --> tests/ui/troubleshoot_missing_nested.rs:4:1
-   |
- 4 | pub struct Inner {
-   | ^^^^^^^^^^^^^^^^
-   = help: the following other types implement trait `FromStr`:
-             ByteString
-             CString
-             Complex128
-             Complex64
-             IpAddr
-             Ipv4Addr
-             Ipv6Addr
-             NonZero<i128>
-           and $N others
-note: required by a bound in `configulator::__private::leaf_named`
-  --> $WORKSPACE/configulator/src/shadow.rs
-   |
-   |     pub fn leaf_named<'de, D, T>(d: D, name: &str, secret: bool) -> Result<Option<T>, D::Error>
-   |            ---------- required by a bound in this function
-...
-   |         T: FromStr + 'static,
-   |            ^^^^^^^ required by this bound in `leaf_named`
+<!-- docgen:output crate=docs-examples doctest=troubleshoot_compile::missing_nested -->
+```rust
+use configulator::Config;
 
-error[E0277]: the trait bound `Inner: std::default::Default` is not satisfied
-  --> tests/ui/troubleshoot_missing_nested.rs:12:16
-   |
-12 |     pub inner: Inner,
-   |                ^^^^^ the trait `std::default::Default` is not implemented for `Inner`
-   |
-help: consider annotating `Inner` with `#[derive(Default)]`
-   |
- 4 + #[derive(Default)]
- 5 | pub struct Inner {
-   |
+#[derive(Config, Debug)]
+pub struct Inner {
+    #[configulator(name = "port", default = "8080")]
+    pub port: u16,
+}
 
-error[E0277]: the trait bound `Inner: FromStr` is not satisfied
-  --> tests/ui/troubleshoot_missing_nested.rs:12:16
-   |
-12 |     pub inner: Inner,
-   |                ^^^^^ unsatisfied trait bound
-   |
-help: the trait `FromStr` is not implemented for `Inner`
-  --> tests/ui/troubleshoot_missing_nested.rs:4:1
-   |
- 4 | pub struct Inner {
-   | ^^^^^^^^^^^^^^^^
-   = help: the following other types implement trait `FromStr`:
-             ByteString
-             CString
-             Complex128
-             Complex64
-             IpAddr
-             Ipv4Addr
-             Ipv6Addr
-             NonZero<i128>
-           and $N others
-note: required by a bound in `configulator::__private::parse_leaf`
-  --> $WORKSPACE/configulator/src/shadow.rs
-   |
-   |     pub fn parse_leaf<T: FromStr + 'static>(
-   |                          ^^^^^^^ required by this bound in `parse_leaf`
+#[derive(Config, Debug)]
+pub struct Outer {
+    #[configulator(name = "inner")]
+    pub inner: Inner,
+}
 ```
-<!-- /docgen:code -->
+<!-- /docgen:output -->
+
+The build fails with error E0277, ``the trait bound `Inner: FromStr` is not satisfied``, at the field or call.
 
 Add `nested` to the attribute of the field, as in `#[configulator(name = "inner", nested)]`.
 
@@ -303,29 +250,21 @@ Add `nested` to the attribute of the field, as in `#[configulator(name = "inner"
 
 `load`, `load_with_report` and `load_with_matches` run `Validate`. A config type without an impl does not compile:
 
-<!-- docgen:code file=docs-examples/tests/ui/troubleshoot_missing_validate.stderr -->
+<!-- docgen:output crate=docs-examples doctest=troubleshoot_compile::missing_validate -->
+```rust
+use configulator::{Config, Configulator};
+
+#[derive(Config, Debug)]
+pub struct Plain {
+    #[configulator(name = "port", default = "8080")]
+    pub port: u16,
+}
+
+let _ = Configulator::<Plain>::new().load();
 ```
-error[E0277]: the trait bound `Plain: Validate` is not satisfied
-  --> tests/ui/troubleshoot_missing_validate.rs:10:42
-   |
-10 |     let _ = Configulator::<Plain>::new().load();
-   |                                          ^^^^ unsatisfied trait bound
-   |
-help: the trait `Validate` is not implemented for `Plain`
-  --> tests/ui/troubleshoot_missing_validate.rs:4:1
-   |
- 4 | pub struct Plain {
-   | ^^^^^^^^^^^^^^^^
-note: required by a bound in `Configulator::<C>::load`
-  --> $WORKSPACE/configulator/src/configulator.rs
-   |
-   |     pub fn load(self) -> Result<C, ConfigulatorError>
-   |            ---- required by a bound in this associated function
-   |     where
-   |         C: Validate,
-   |            ^^^^^^^^ required by this bound in `Configulator::<C>::load`
-```
-<!-- /docgen:code -->
+<!-- /docgen:output -->
+
+The build fails with error E0277, ``the trait bound `Plain: Validate` is not satisfied``, at the field or call.
 
 Implement `Validate` for the type, or call `load_without_validation()`.
 

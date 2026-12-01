@@ -24,6 +24,7 @@ pub mod start_required;
 pub mod subcommands;
 pub mod subcommands_derive;
 pub mod test_config;
+pub mod troubleshoot_compile;
 pub mod types;
 pub mod types_concept;
 pub mod validate;
