@@ -43,9 +43,9 @@ pub enum FieldType {
 /// origin details, and check `required` fields.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FieldInfo {
-    /// The Rust field name (e.g. `max_connections`).
+    /// The Rust field name, such as `max_connections`.
     pub field_name: &'static str,
-    /// The config key name from the `name` attribute (e.g. `max-connections`).
+    /// The config key name from the `name` attribute, such as `max-connections`.
     pub config_name: &'static str,
     /// This field's env var segment: the config name uppercased with `-`
     /// folded to `_`, or the verbatim `env = "..."` override.

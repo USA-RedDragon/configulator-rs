@@ -81,8 +81,8 @@ impl<C: HasShadow> std::fmt::Debug for FileOptions<C> {
 #[cfg(feature = "env")]
 #[derive(Debug, Clone)]
 pub struct EnvironmentVariableOptions {
-    /// Prepended verbatim to every variable name
-    /// (e.g. `"MYAPP__"` → `MYAPP__DATABASE__HOST`).
+    /// Put before every variable name as given: `"MYAPP_"` gives
+    /// `MYAPP_DATABASE_HOST`.
     pub prefix: String,
     /// Joins nested levels, verbatim. Empty means `"_"`.
     pub separator: String,
@@ -92,7 +92,7 @@ pub struct EnvironmentVariableOptions {
 #[cfg(feature = "cli")]
 #[derive(Debug, Clone)]
 pub struct CLIFlagOptions {
-    /// Separator for nested struct fields in flag names
-    /// (e.g. `"."` → `--database.host`).
+    /// Joins nested struct names in flag names: `"."` gives
+    /// `--database.host`.
     pub separator: String,
 }

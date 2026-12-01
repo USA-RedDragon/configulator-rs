@@ -88,7 +88,9 @@ impl<C: HasShadow> Configulator<C> {
         self
     }
 
-    /// Enable loading from environment variables.
+    /// Enable loading from environment variables. Each field reads one
+    /// variable, named from the prefix and the field's path. Lists split on
+    /// the array separator.
     #[cfg(feature = "env")]
     #[must_use]
     pub fn with_environment_variables(mut self, opts: EnvironmentVariableOptions) -> Self {
@@ -96,7 +98,10 @@ impl<C: HasShadow> Configulator<C> {
         self
     }
 
-    /// Enable loading from CLI flags.
+    /// Enable loading from CLI flags. Each scalar and list field gets a long
+    /// flag named from its path, and a shorthand if it has `short`. A list
+    /// flag repeats (`--tag a --tag b`). A bool flag takes its value only
+    /// with `=` (`--debug`, `--debug=false`).
     #[cfg(feature = "cli")]
     #[must_use]
     pub fn with_cli_flags(mut self, opts: CLIFlagOptions) -> Self {
@@ -113,7 +118,8 @@ impl<C: HasShadow> Configulator<C> {
         self
     }
 
-    /// Override CLI args (for testing). If not called, uses `std::env::args()`.
+    /// Parse these arguments instead of the process arguments. Give them
+    /// without the program name.
     #[cfg(feature = "testing")]
     #[must_use]
     pub fn with_cli_args(mut self, args: Vec<String>) -> Self {
@@ -121,8 +127,8 @@ impl<C: HasShadow> Configulator<C> {
         self
     }
 
-    /// Override the environment (for testing). If not called, uses
-    /// `std::env::var`.
+    /// Read environment variables from this map instead of the process
+    /// environment.
     #[cfg(feature = "testing")]
     #[must_use]
     pub fn with_env_vars(mut self, vars: HashMap<String, String>) -> Self {
@@ -134,7 +140,7 @@ impl<C: HasShadow> Configulator<C> {
     ///
     /// Configulator will add its own config arguments to this command,
     /// allowing you to define additional flags, set the app name/version,
-    /// or customise help output.
+    /// or customize help output.
     ///
     /// Custom args must not share a long name or shorthand with a config
     /// flag. Loading returns [`ConfigulatorError::FlagConflict`] if one does.

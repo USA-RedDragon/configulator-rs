@@ -20,12 +20,13 @@ use syn::ext::IdentExt;
     about = "Print a JSON Schema, sample config, or Markdown table for a #[derive(Config)] struct"
 )]
 struct Args {
-    /// Config root type name (e.g. AppConfig)
+    /// Name of the root config struct, such as AppConfig
     #[arg(
         long,
         short = 't',
         required_unless_present = "completions",
-        default_value = ""
+        default_value = "",
+        hide_default_value = true
     )]
     r#type: String,
 
@@ -49,8 +50,8 @@ struct Args {
     #[arg(long)]
     markdown: bool,
 
-    /// Env var prefix used in the Markdown table (verbatim, e.g. "MYAPP_")
-    #[arg(long, default_value = "")]
+    /// Env var prefix in the Markdown table, used as given, such as MYAPP_
+    #[arg(long, default_value = "", hide_default_value = true)]
     env_prefix: String,
 
     /// Env var separator used in the Markdown table
@@ -813,7 +814,7 @@ fn toml_scalar(v: &Sv) -> String {
 }
 
 /// Spell `v` like the Go generator's sample floats: always with a `.` or an
-/// exponent so TOML reads a float, e.g. `1000.0`, `1e21`, `1e-07`.
+/// exponent so TOML reads a float, such as `1000.0`, `1e21`, `1e-07`.
 fn go_float(v: f64) -> String {
     let a = v.abs();
     if a != 0.0 && !(1e-5..1e16).contains(&a) {

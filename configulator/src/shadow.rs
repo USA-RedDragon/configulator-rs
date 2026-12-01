@@ -10,7 +10,7 @@ use crate::report::{Layer, Report};
 /// generated shadow type.
 ///
 /// All methods are implementation detail of the derive macro; user code
-/// only ever names the trait as a bound (e.g. in a hand-written
+/// only ever names the trait as a bound (as in a hand-written
 /// [`FileLoader`](crate::FileLoader)).
 pub trait HasShadow: Sized {
     /// The generated presence-aware mirror of this struct.
