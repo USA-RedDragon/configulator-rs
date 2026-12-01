@@ -8,7 +8,7 @@ Install the version that matches the `configulator-rs` in your `Cargo.lock`, so 
 
 <!-- docgen:output exec="echo cargo install configulator-cli --locked --version =$(cargo pkgid -p configulator-cli | sed 's/.*[#@]//')" -->
 ```text
-cargo install configulator-cli --locked --version =0.5.0
+cargo install configulator-cli --locked --version =0.5.1
 ```
 <!-- /docgen:output -->
 
@@ -246,7 +246,7 @@ A hook that changes a file fails the commit, so you can look at the change. Stag
 ```text
 repos:
   - repo: https://github.com/USA-RedDragon/configulator-rs
-    rev: v0.5.0
+    rev: v0.5.1
     hooks:
       - id: configulator-sample
         args: [--type, AppConfig, --sample-file, config.example.yaml]
