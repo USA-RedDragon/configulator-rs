@@ -12,7 +12,7 @@ CI checks out the Go repository at a pinned commit, so a change to the spec on t
   uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
   with:
     repository: USA-RedDragon/configulator
-    ref: 080168a45a1d8bc318fe59a24855c1f0cea642f2
+    ref: ee63c5d2ef638250e59b541c7716a6ed6fd5eecb
     path: spec-repo
 ```
 <!-- /docgen:code -->
@@ -21,7 +21,7 @@ It then fails unless `spec/SPEC_VERSION` of that checkout equals the version tha
 
 <!-- docgen:code file=.github/workflows/ci.yaml region=corpus-version -->
 ```yaml
-EXPECTED_SPEC_VERSION: 0.4.1
+EXPECTED_SPEC_VERSION: 0.4.2
 ```
 <!-- /docgen:code -->
 

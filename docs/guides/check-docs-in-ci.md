@@ -115,7 +115,8 @@ exec "$root/bin/configulator" "$@"
 
 Use the repository tag that matches the `configulator-rs` version in your `Cargo.lock` as `rev`, and pass the same flags as your generation step:
 
-```yaml
+<!-- docgen:output exec="printf 'repos:\n  - repo: https://github.com/USA-RedDragon/configulator-rs\n    rev: v%s\n    hooks:\n      - id: configulator-sample\n        args: [--type, AppConfig, --sample-file, config.example.yaml]\n      - id: configulator-markdown\n        args: [--type, AppConfig, --markdown-file, README.md, --env-prefix, MYAPP_]\n' $(cargo pkgid -p configulator-rs | sed 's/.*[#@]//')" -->
+```text
 repos:
   - repo: https://github.com/USA-RedDragon/configulator-rs
     rev: v0.5.0
@@ -125,6 +126,7 @@ repos:
       - id: configulator-markdown
         args: [--type, AppConfig, --markdown-file, README.md, --env-prefix, MYAPP_]
 ```
+<!-- /docgen:output -->
 
 Without `--check`, a hook that changes a file fails the commit. Stage the change and commit again. Add `--check` to an `args` list to fail without writing. The hooks run only when a `.rs`, `.md` or `.yaml` file changes.
 

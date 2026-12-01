@@ -2,12 +2,12 @@
 
 ### One struct with each kind
 
-`Service` has leaves, a composite, a collection and an `Option`:
+`Gateway` has leaves, a composite, a collection and an `Option`:
 
-<!-- docgen:code file=docs-examples/src/types_concept.rs symbol=Service -->
+<!-- docgen:code file=docs-examples/src/types_concept.rs symbol=Gateway -->
 ```rust
 #[derive(Config, Debug)]
-pub struct Service {
+pub struct Gateway {
     #[configulator(name = "bind", default = "::1", description = "address to bind")]
     pub bind: IpAddr,
 

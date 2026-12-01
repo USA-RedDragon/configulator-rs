@@ -1,7 +1,7 @@
 use configulator::{Config, Validate};
 
 #[derive(Config, Debug)]
-pub struct Service {
+pub struct FileService {
     #[configulator(
         name = "log-level",
         default = "info",
@@ -10,11 +10,11 @@ pub struct Service {
     pub log_level: String,
 
     #[configulator(name = "http", nested)]
-    pub http: Http,
+    pub http: FileHttp,
 }
 
 #[derive(Config, Debug)]
-pub struct Http {
+pub struct FileHttp {
     #[configulator(
         name = "host",
         default = "localhost",
@@ -26,7 +26,7 @@ pub struct Http {
     pub port: u16,
 }
 
-impl Validate for Service {
+impl Validate for FileService {
     fn validate(&self) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         Ok(())
     }

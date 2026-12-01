@@ -6,9 +6,11 @@
 
 Install the version that matches the `configulator-rs` in your `Cargo.lock`, so the output matches what your program loads:
 
-```sh
-cargo install configulator-cli --locked --version =<!-- docgen:cargo field=package.version crate=configulator-cli --><!-- /docgen:cargo -->
+<!-- docgen:output exec="echo cargo install configulator-cli --locked --version =$(cargo pkgid -p configulator-cli | sed 's/.*[#@]//')" -->
+```text
+cargo install configulator-cli --locked --version =0.5.0
 ```
+<!-- /docgen:output -->
 
 The pre-commit hooks and the docs workflow do this for you; see [Pre-commit hooks](#pre-commit-hooks).
 
@@ -240,13 +242,15 @@ The repository has two hooks for [pre-commit](https://pre-commit.com). Each read
 
 A hook that changes a file fails the commit, so you can look at the change. Stage it and commit again.
 
-```yaml
+<!-- docgen:output exec="printf 'repos:\n  - repo: https://github.com/USA-RedDragon/configulator-rs\n    rev: v%s\n    hooks:\n      - id: configulator-sample\n        args: [--type, AppConfig, --sample-file, config.example.yaml]\n      - id: configulator-markdown\n        args: [--type, AppConfig, --markdown-file, README.md, --env-prefix, MYAPP_]\n' $(cargo pkgid -p configulator-rs | sed 's/.*[#@]//')" -->
+```text
 repos:
   - repo: https://github.com/USA-RedDragon/configulator-rs
-    rev: v<!-- docgen:cargo field=package.version crate=configulator-cli --><!-- /docgen:cargo -->
+    rev: v0.5.0
     hooks:
       - id: configulator-sample
         args: [--type, AppConfig, --sample-file, config.example.yaml]
       - id: configulator-markdown
         args: [--type, AppConfig, --markdown-file, README.md, --env-prefix, MYAPP_]
 ```
+<!-- /docgen:output -->

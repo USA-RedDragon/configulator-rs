@@ -3,7 +3,7 @@ use std::net::IpAddr;
 use configulator::Config;
 
 #[derive(Config, Debug)]
-pub struct Service {
+pub struct Gateway {
     #[configulator(name = "bind", default = "::1", description = "address to bind")]
     pub bind: IpAddr,
 

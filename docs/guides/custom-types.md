@@ -179,22 +179,22 @@ token = Token("a1b2c3")
 <!-- docgen:code file=docs-examples/examples/custom-guide.rs region=bad-default -->
 ```rust
 fn bad_default() {
-    match Configulator::<BadDefault>::new().load_without_validation() {
+    match Configulator::<BadLevelDefault>::new().load_without_validation() {
         Ok(c) => print!("{}", c.print_config()),
         Err(ConfigulatorError::ParseError { source, .. }) => println!("source: {source}"),
         Err(e) => println!("{e}"),
     }
-    if let Err(e) = Configulator::<BadDefault>::new().load_without_validation() {
+    if let Err(e) = Configulator::<BadLevelDefault>::new().load_without_validation() {
         println!("{e}");
     }
 }
 ```
 <!-- /docgen:code -->
 
-<!-- docgen:code file=docs-examples/src/custom_guide.rs symbol=BadDefault -->
+<!-- docgen:code file=docs-examples/src/custom_guide.rs symbol=BadLevelDefault -->
 ```rust
 #[derive(Config, Debug)]
-pub struct BadDefault {
+pub struct BadLevelDefault {
     #[configulator(name = "level", default = "loud", description = "log level")]
     pub level: Level,
 }

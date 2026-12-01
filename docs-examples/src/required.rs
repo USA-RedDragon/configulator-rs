@@ -6,11 +6,11 @@ pub struct Service {
     pub name: String,
 
     #[configulator(name = "database", nested)]
-    pub database: Database,
+    pub database: ServiceStore,
 }
 
 #[derive(Config, Debug)]
-pub struct Database {
+pub struct ServiceStore {
     #[configulator(name = "url", required, description = "database URL")]
     pub url: String,
 

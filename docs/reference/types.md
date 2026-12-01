@@ -50,7 +50,7 @@ pub struct Everything {
     pub upstream: Upstream,
 
     #[configulator(name = "tls", nested)]
-    pub tls: Option<Tls>,
+    pub tls: Option<TlsFiles>,
 
     #[configulator(name = "backends", nested)]
     pub backends: Vec<Upstream>,

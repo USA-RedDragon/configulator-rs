@@ -298,7 +298,7 @@ fn main() {}
 
 <!-- docgen:output exec="cargo run -q --locked -p configulator-cli -- --dir docs-examples/gendocs/bad --type EmptyDefault --sample 2>&1; echo \"exit status $?\"" -->
 ```text
-configulator: EmptyDefault.user: empty default; remove it
+configulator: EmptyDefault.user: empty default; remove it, the field's zero value is used without a default
 exit status 1
 ```
 <!-- /docgen:output -->

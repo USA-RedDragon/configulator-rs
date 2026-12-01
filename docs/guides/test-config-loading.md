@@ -18,8 +18,8 @@ The tests call the same function as `main`, so no test can leave a layer out. It
 <!-- docgen:code file=docs-examples/src/test_config.rs region=configure -->
 ```rust
 /// The loader of the app. Tests call it with their own file paths.
-pub fn configure(paths: Vec<std::path::PathBuf>) -> Configulator<ServerConfig> {
-    Configulator::<ServerConfig>::new()
+pub fn configure(paths: Vec<std::path::PathBuf>) -> Configulator<TestedConfig> {
+    Configulator::<TestedConfig>::new()
         .with_file(FileOptions {
             paths,
             ..FileOptions::new(serde_loader(|s| serde_yaml_ng::from_str(s)))
@@ -37,10 +37,10 @@ pub fn configure(paths: Vec<std::path::PathBuf>) -> Configulator<ServerConfig> {
 
 The config has a log level, a listener and a required, secret database URL, with a `Validate` impl that checks the log level:
 
-<!-- docgen:code file=docs-examples/src/test_config.rs symbol=ServerConfig -->
+<!-- docgen:code file=docs-examples/src/test_config.rs symbol=TestedConfig -->
 ```rust
 #[derive(Config, Debug)]
-pub struct ServerConfig {
+pub struct TestedConfig {
     #[configulator(name = "log-level", default = "info", description = "log level")]
     pub log_level: String,
 

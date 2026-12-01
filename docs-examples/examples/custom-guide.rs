@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use configulator::{
     serde_loader, Configulator, ConfigulatorError, EnvironmentVariableOptions, FileOptions,
 };
-use docs_examples::custom_guide::{BadDefault, LevelOnly, PlainConfig, StdTypes};
+use docs_examples::custom_guide::{BadLevelDefault, LevelOnly, PlainConfig, StdTypes};
 use docs_examples::custom_types::Worker;
 
 fn env(pairs: &[(&str, &str)]) -> HashMap<String, String> {
@@ -77,12 +77,12 @@ fn worker() {
 
 // docgen:region bad-default
 fn bad_default() {
-    match Configulator::<BadDefault>::new().load_without_validation() {
+    match Configulator::<BadLevelDefault>::new().load_without_validation() {
         Ok(c) => print!("{}", c.print_config()),
         Err(ConfigulatorError::ParseError { source, .. }) => println!("source: {source}"),
         Err(e) => println!("{e}"),
     }
-    if let Err(e) = Configulator::<BadDefault>::new().load_without_validation() {
+    if let Err(e) = Configulator::<BadLevelDefault>::new().load_without_validation() {
         println!("{e}");
     }
 }

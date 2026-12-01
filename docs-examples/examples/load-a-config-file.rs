@@ -1,5 +1,5 @@
 use configulator::{serde_loader, CLIFlagOptions, Configulator, ConfigulatorError, FileOptions};
-use docs_examples::load_file::Service;
+use docs_examples::load_file::FileService;
 
 fn main() {
     // docgen:region load
@@ -10,7 +10,7 @@ fn main() {
     if let Ok(path) = std::env::var("MYAPP_CONFIG") {
         file.explicit = Some(path.into());
     }
-    let result = Configulator::<Service>::new()
+    let result = Configulator::<FileService>::new()
         .with_file(file)
         .with_cli_flags(CLIFlagOptions {
             separator: ".".into(),

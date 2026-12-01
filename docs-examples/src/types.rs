@@ -46,7 +46,7 @@ pub struct Everything {
     pub upstream: Upstream,
 
     #[configulator(name = "tls", nested)]
-    pub tls: Option<Tls>,
+    pub tls: Option<TlsFiles>,
 
     #[configulator(name = "backends", nested)]
     pub backends: Vec<Upstream>,
@@ -65,7 +65,7 @@ pub struct Upstream {
 }
 
 #[derive(Config, Debug)]
-pub struct Tls {
+pub struct TlsFiles {
     #[configulator(name = "cert")]
     pub cert: PathBuf,
 }

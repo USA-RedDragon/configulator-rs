@@ -118,12 +118,7 @@ TOML adds the source lines to its own message:
 
 <!-- docgen:output crate=docs-examples example=file-formats-errors args="docs-examples/data/formats-wrong-type.toml" -->
 ```text
-decoding docs-examples/data/formats-wrong-type.toml: http.port: invalid type: string "8443", expected an integer
- at line 4, column 8
-  |
-4 | port = "8443"
-  |        ^^^^^^
-http.port: invalid type: string "8443", expected an integer
+decoding docs-examples/data/formats-wrong-type.toml: http.port: invalid type: string "8443", expected an integer at line 4, column 8
 ```
 <!-- /docgen:output -->
 
@@ -135,11 +130,7 @@ An unknown key is an error in every format. The message has the key and the keys
 ```text
 decoding docs-examples/data/formats-unknown-key.yaml: log-levle: unknown field `log-levle`, expected `log-level` or `http`
 decoding docs-examples/data/formats-unknown-key.json: log-levle: unknown field `log-levle`, expected `log-level` or `http` at line 2 column 13
-decoding docs-examples/data/formats-unknown-key.toml: log-levle: TOML parse error at line 1, column 1
-  |
-1 | log-levle = "debug"
-  | ^^^^^^^^^
-unknown field `log-levle`, expected `log-level` or `http`
+decoding docs-examples/data/formats-unknown-key.toml: log-levle: unknown field `log-levle`, expected `log-level` or `http` at line 1, column 1
 ```
 <!-- /docgen:output -->
 
@@ -162,11 +153,7 @@ A key that appears twice in one file is a decode error in YAML, JSON and TOML:
 ```text
 decoding docs-examples/data/formats-duplicate.yaml: duplicate field `log-level`
 decoding docs-examples/data/formats-duplicate.json: duplicate field `log-level` at line 3 column 13
-decoding docs-examples/data/formats-duplicate.toml: TOML parse error at line 2, column 1
-  |
-2 | log-level = "debug"
-  | ^^^^^^^^^
-duplicate key
+decoding docs-examples/data/formats-duplicate.toml: duplicate key at line 2, column 1
 ```
 <!-- /docgen:output -->
 

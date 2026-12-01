@@ -13,7 +13,7 @@ pub struct LevelOnly {
 }
 
 #[derive(Config, Debug)]
-pub struct BadDefault {
+pub struct BadLevelDefault {
     #[configulator(name = "level", default = "loud", description = "log level")]
     pub level: Level,
 }

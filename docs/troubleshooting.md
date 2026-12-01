@@ -180,7 +180,7 @@ error: empty default; remove it, the field's zero value is used without a defaul
 
 <!-- docgen:output exec="cargo run -q --locked -p configulator-cli -- --dir docs-examples/troubleshoot/empty-default --type Greeting --sample 2>&1 || true" -->
 ```text
-configulator: Greeting.user: empty default; remove it
+configulator: Greeting.user: empty default; remove it, the field's zero value is used without a default
 ```
 <!-- /docgen:output -->
 

@@ -1,5 +1,5 @@
 use configulator::{serde_loader, Configulator, FileOptions};
-use docs_examples::load_file::Service;
+use docs_examples::load_file::FileService;
 
 fn main() {
     let mut paths: Vec<String> = std::env::args().skip(1).collect();
@@ -13,7 +13,7 @@ fn main() {
         error_if_not_found: require,
         ..FileOptions::new(serde_loader(|s| serde_yaml_ng::from_str(s)))
     };
-    let result = Configulator::<Service>::new()
+    let result = Configulator::<FileService>::new()
         .with_file(file)
         .load_with_report();
     // docgen:end

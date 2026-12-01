@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use configulator::{ConfigulatorError, Layer};
-use docs_examples::test_config::{configure, ServerConfig};
+use docs_examples::test_config::{configure, TestedConfig};
 
 fn vars(pairs: &[(&str, &str)]) -> HashMap<String, String> {
     pairs
@@ -132,7 +132,7 @@ fn validation_error_holds_the_cause() {
 
 #[test]
 fn defaults_skip_the_required_check() {
-    let config: ServerConfig = configure(vec![]).defaults().unwrap();
+    let config: TestedConfig = configure(vec![]).defaults().unwrap();
     assert_eq!(config.db.url, "");
 }
 
