@@ -6,8 +6,8 @@ The crate is `configulator-rs` and the import path is `configulator`. Pin an exa
 
 <!-- docgen:output exec="V=$(cargo pkgid -p configulator-rs | sed 's/.*[#@]//'); echo cargo add configulator-rs@=$V serde_yaml_ng clap; echo cargo add --dev configulator-rs@=$V --features testing" -->
 ```text
-cargo add configulator-rs@=0.5.1 serde_yaml_ng clap
-cargo add --dev configulator-rs@=0.5.1 --features testing
+cargo add configulator-rs@=0.5.2 serde_yaml_ng clap
+cargo add --dev configulator-rs@=0.5.2 --features testing
 ```
 <!-- /docgen:output -->
 
@@ -37,7 +37,7 @@ The minimum supported Rust version is <!-- docgen:cargo field=package.rust-versi
 
 <!-- docgen:output exec="echo cargo install configulator-cli --locked --version =$(cargo pkgid -p configulator-cli | sed 's/.*[#@]//')" -->
 ```text
-cargo install configulator-cli --locked --version =0.5.1
+cargo install configulator-cli --locked --version =0.5.2
 ```
 <!-- /docgen:output -->
 
