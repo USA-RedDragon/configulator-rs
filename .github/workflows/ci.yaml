@@ -85,7 +85,7 @@ jobs:
           cargo +1.85 check -p configulator-rs --all-features
           cargo +1.85 check -p configulator-cli
 
-  docs:
+  docgen:
     name: Docs (docgen check)
     runs-on: ubuntu-24.04
     steps:
@@ -93,6 +93,8 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - name: Check the generated parts of the docs
         uses: USA-RedDragon/docgen@723050b67261d03152727424380263b093052522 # v0.1.0
+        with:
+          version: v0.1.0
 
   corpus:
     name: Conformance corpus (shared SPEC)
@@ -152,11 +154,11 @@ jobs:
 
   test-results:
     if: always()
-    needs: [ test, coverage, checks, msrv, corpus, docs ]
+    needs: [ test, coverage, checks, msrv, corpus, docgen ]
     runs-on: ubuntu-24.04
     steps:
       - run: |
-          results=("${{ needs.test.result }}" "${{ needs.coverage.result }}" "${{ needs.checks.result }}" "${{ needs.msrv.result }}" "${{ needs.corpus.result }}" "${{ needs.docs.result }}")
+          results=("${{ needs.test.result }}" "${{ needs.coverage.result }}" "${{ needs.checks.result }}" "${{ needs.msrv.result }}" "${{ needs.corpus.result }}" "${{ needs.docgen.result }}")
           for result in "${results[@]}"; do
             if [[ "$result" != "success" && "$result" != "skipped" ]]; then
               echo "One or more jobs failed" >&2
