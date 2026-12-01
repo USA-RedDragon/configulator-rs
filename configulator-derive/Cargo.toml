@@ -6,6 +6,7 @@ rust-version = "1.85"
 license = "MIT"
 description = "Derive macro for configulator"
 repository = "https://github.com/USA-RedDragon/configulator-rs"
+homepage = "https://usa-reddragon.github.io/configulator/latest/"
 categories = ["config"]
 keywords = ["config", "configuration", "derive", "macro"]
 readme = "README.md"

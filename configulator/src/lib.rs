@@ -10,6 +10,9 @@
 //! 3. **Environment variables**
 //! 4. **CLI flags** (highest priority)
 //!
+//! Guides, tutorials and the full reference are in the
+//! [configulator docs](https://usa-reddragon.github.io/configulator/latest/), which cover Go and Rust.
+//!
 //! ## Features
 //!
 //! - `#[derive(Config)]` macro for declarative configuration structs

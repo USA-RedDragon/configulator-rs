@@ -6,6 +6,7 @@ rust-version = "1.85"
 license = "MIT"
 description = "Emit JSON Schema and sample configs for configulator-rs #[derive(Config)] structs"
 repository = "https://github.com/USA-RedDragon/configulator-rs"
+homepage = "https://usa-reddragon.github.io/configulator/latest/"
 categories = ["config", "command-line-utilities"]
 keywords = ["config", "configuration", "schema", "cli"]
 readme = "README.md"

@@ -9,6 +9,25 @@ This is the Rust version of
 [configulator](https://github.com/USA-RedDragon/configulator) (Go). Both
 follow the same [spec](https://github.com/USA-RedDragon/configulator/blob/main/spec/SPEC.md).
 
+## Documentation
+
+The [configulator docs](https://usa-reddragon.github.io/configulator/latest/) cover both languages, with a Rust
+section on each page:
+
+- [Get started](https://usa-reddragon.github.io/configulator/latest/start/01-install.html): install, a first config,
+  and generated docs
+- Guides for each task, such as
+  [loading a config file](https://usa-reddragon.github.io/configulator/latest/guides/load-a-config-file.html),
+  [subcommands](https://usa-reddragon.github.io/configulator/latest/guides/subcommands.html),
+  [secrets](https://usa-reddragon.github.io/configulator/latest/guides/secrets.html) and
+  [testing](https://usa-reddragon.github.io/configulator/latest/guides/test-config-loading.html)
+- The Rust reference: [derive attributes](https://usa-reddragon.github.io/configulator/latest/reference/rust/attributes.html),
+  [builder methods](https://usa-reddragon.github.io/configulator/latest/reference/rust/builder.html),
+  [supported types](https://usa-reddragon.github.io/configulator/latest/reference/rust/types.html),
+  [errors](https://usa-reddragon.github.io/configulator/latest/reference/rust/errors.html) and the
+  [configulator command](https://usa-reddragon.github.io/configulator/latest/reference/rust/command-line.html)
+- [API docs on docs.rs](https://docs.rs/configulator-rs)
+
 ## Installation
 
 Requires Rust 1.85 or later.
