@@ -1603,8 +1603,8 @@ bigs = [1, "18446744073709551615"]
         let structs = collect_structs(dir.path()).unwrap();
         build_fields("Root", &structs, &mut Vec::new()).unwrap();
         let err = build_fields("Http", &structs, &mut Vec::new()).unwrap_err();
-        let a = dir.path().join("src/a.rs").display().to_string();
-        let b = dir.path().join("src/b.rs").display().to_string();
+        let a = dir.path().join("src").join("a.rs").display().to_string();
+        let b = dir.path().join("src").join("b.rs").display().to_string();
         assert_eq!(
             err,
             format!("type Http is defined in more than one file: {a}, {b}; point --dir at the crate that has the config")
