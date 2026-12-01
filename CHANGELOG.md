@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.3
+
+### Added
+
+- The READMEs, the crate docs and the crates.io pages link to the [configulator docs](https://usa-reddragon.github.io/configulator/latest/).
+
 ## 0.5.2
 
 ### Fixed

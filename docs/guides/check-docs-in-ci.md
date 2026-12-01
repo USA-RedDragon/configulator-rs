@@ -119,7 +119,7 @@ Use the repository tag that matches the `configulator-rs` version in your `Cargo
 ```text
 repos:
   - repo: https://github.com/USA-RedDragon/configulator-rs
-    rev: v0.5.2
+    rev: v0.5.3
     hooks:
       - id: configulator-sample
         args: [--type, AppConfig, --sample-file, config.example.yaml]
