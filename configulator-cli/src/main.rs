@@ -311,10 +311,58 @@ fn update_markdown_file(path: &Path, table: &str, check: bool) -> Result<Update,
     Ok(Update::Written)
 }
 
-fn collect_structs(dir: &Path) -> Result<HashMap<String, syn::ItemStruct>, String> {
+/// The structs found under `--dir`, by name. A name defined in more than one
+/// file is kept in `dups` with those files, and is an error when a config
+/// needs it.
+#[derive(Default)]
+struct Scan {
+    structs: HashMap<String, syn::ItemStruct>,
+    dups: HashMap<String, Vec<String>>,
+    files: HashMap<String, String>,
+}
+
+impl Scan {
+    fn get(&self, name: &str) -> Option<&syn::ItemStruct> {
+        self.structs.get(name)
+    }
+
+    fn is_empty(&self) -> bool {
+        self.structs.is_empty()
+    }
+
+    fn lookup(&self, name: &str) -> Result<&syn::ItemStruct, String> {
+        if let Some(files) = self.dups.get(name) {
+            return Err(format!(
+                "type {name} is defined in more than one file: {}; point --dir at the crate that has the config",
+                files.join(", ")
+            ));
+        }
+        self.get(name)
+            .ok_or_else(|| format!("type {name} not found in the scanned tree"))
+    }
+}
+
+impl std::ops::Index<&str> for Scan {
+    type Output = syn::ItemStruct;
+
+    fn index(&self, name: &str) -> &syn::ItemStruct {
+        &self.structs[name]
+    }
+}
+
+impl std::ops::Index<&String> for Scan {
+    type Output = syn::ItemStruct;
+
+    fn index(&self, name: &String) -> &syn::ItemStruct {
+        &self.structs[name.as_str()]
+    }
+}
+
+fn collect_structs(dir: &Path) -> Result<Scan, String> {
     let mut files = Vec::new();
     walk(dir, &mut files)?;
-    let mut out = HashMap::new();
+    files.sort();
+    let mut out = Scan::default();
     for file in files {
         let src = match std::fs::read_to_string(&file) {
             Ok(s) => s,
@@ -323,20 +371,33 @@ fn collect_structs(dir: &Path) -> Result<HashMap<String, syn::ItemStruct>, Strin
         let Ok(parsed) = syn::parse_file(&src) else {
             continue;
         };
-        collect_items(&parsed.items, &mut out);
+        collect_items(&parsed.items, &file.display().to_string(), &mut out);
     }
     Ok(out)
 }
 
-fn collect_items(items: &[syn::Item], out: &mut HashMap<String, syn::ItemStruct>) {
+fn collect_items(items: &[syn::Item], file: &str, out: &mut Scan) {
     for item in items {
         match item {
             syn::Item::Struct(s) => {
-                out.entry(s.ident.to_string()).or_insert_with(|| s.clone());
+                let name = s.ident.to_string();
+                match out.files.get(&name) {
+                    None => {
+                        out.files.insert(name.clone(), file.to_string());
+                        out.structs.insert(name, s.clone());
+                    }
+                    Some(first) => {
+                        let first = first.clone();
+                        let dups = out.dups.entry(name).or_insert_with(|| vec![first]);
+                        if !dups.iter().any(|f| f == file) {
+                            dups.push(file.to_string());
+                        }
+                    }
+                }
             }
             syn::Item::Mod(m) => {
                 if let Some((_, items)) = &m.content {
-                    collect_items(items, out);
+                    collect_items(items, file, out);
                 }
             }
             _ => {}
@@ -542,12 +603,10 @@ fn scalar_hint(ty: &syn::Type) -> ScalarHint {
 
 fn build_fields(
     type_name: &str,
-    structs: &HashMap<String, syn::ItemStruct>,
+    structs: &Scan,
     stack: &mut Vec<String>,
 ) -> Result<Vec<FieldInfo>, String> {
-    let item = structs
-        .get(type_name)
-        .ok_or_else(|| format!("type {type_name} not found in the scanned tree"))?;
+    let item = structs.lookup(type_name)?;
     if stack.contains(&type_name.to_string()) {
         return Err(format!("recursive config type {type_name}"));
     }
@@ -1440,8 +1499,8 @@ bigs = [1, "18446744073709551615"]
 
     fn check_src(src: &str) -> Result<(), String> {
         let file = syn::parse_file(src).unwrap();
-        let mut structs = HashMap::new();
-        collect_items(&file.items, &mut structs);
+        let mut structs = Scan::default();
+        collect_items(&file.items, "src/lib.rs", &mut structs);
         let fields = build_fields("P", &structs, &mut Vec::new())?;
         check_flags(&fields, ".", config_shorthand(&structs["P"])?)
     }
@@ -1528,6 +1587,28 @@ bigs = [1, "18446744073709551615"]
         ] {
             check_src(src).unwrap_or_else(|e| panic!("{src}: {e}"));
         }
+    }
+
+    #[test]
+    fn a_type_in_two_files_is_an_error_only_when_used() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join("src")).unwrap();
+        let cfg = |name: &str| {
+            format!(
+                "#[derive(Config)] pub struct {name} {{ #[configulator(name = \"a\")] pub a: u8 }}"
+            )
+        };
+        std::fs::write(dir.path().join("src/a.rs"), cfg("Http") + &cfg("Root")).unwrap();
+        std::fs::write(dir.path().join("src/b.rs"), cfg("Http")).unwrap();
+        let structs = collect_structs(dir.path()).unwrap();
+        build_fields("Root", &structs, &mut Vec::new()).unwrap();
+        let err = build_fields("Http", &structs, &mut Vec::new()).unwrap_err();
+        let a = dir.path().join("src/a.rs").display().to_string();
+        let b = dir.path().join("src/b.rs").display().to_string();
+        assert_eq!(
+            err,
+            format!("type Http is defined in more than one file: {a}, {b}; point --dir at the crate that has the config")
+        );
     }
 
     #[test]
