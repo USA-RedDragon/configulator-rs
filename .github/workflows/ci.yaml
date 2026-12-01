@@ -92,9 +92,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - name: Check the generated parts of the docs
-        uses: USA-RedDragon/docgen@723050b67261d03152727424380263b093052522 # v0.1.0
+        uses: USA-RedDragon/docgen@e936226e08aa27f98364c1e0c72a0c989b3f6e96 # v0.2.1
         with:
-          version: v0.1.0
+          version: v0.2.1
 
   corpus:
     name: Conformance corpus (shared SPEC)
