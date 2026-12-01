@@ -100,16 +100,20 @@ jobs:
     name: Conformance corpus (shared SPEC)
     runs-on: ubuntu-24.04
     env:
+      # docgen:region corpus-version
       EXPECTED_SPEC_VERSION: 0.4.2
+      # docgen:end
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      # docgen:region corpus-checkout
       - name: Checkout configulator (SPEC owner)
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           repository: USA-RedDragon/configulator
           ref: ee63c5d2ef638250e59b541c7716a6ed6fd5eecb
           path: spec-repo
+      # docgen:end
       - name: Verify SPEC pin
         run: |
           actual=$(cat spec-repo/spec/SPEC_VERSION)
@@ -117,10 +121,12 @@ jobs:
             echo "::error::SPEC_VERSION is $actual, this release is pinned to $EXPECTED_SPEC_VERSION"
             exit 1
           fi
+      # docgen:region corpus-run
       - name: Run corpus
         run: |
           CONFIGULATOR_SPEC_DIR="$PWD/spec-repo/spec" \
             cargo test --features testing --test corpus -- --nocapture
+      # docgen:end
 
   docs:
     name: Build docs
