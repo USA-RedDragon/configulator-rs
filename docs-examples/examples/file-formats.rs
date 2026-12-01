@@ -3,6 +3,7 @@ use docs_examples::file_formats::CommentedJson;
 use docs_examples::first_config::AppConfig;
 
 fn main() {
+    // docgen:region loaders
     let yaml = FileOptions::<AppConfig> {
         explicit: Some("docs-examples/data/app.yaml".into()),
         ..FileOptions::new(serde_loader(|s| serde_yaml_ng::from_str(s)))
@@ -19,6 +20,7 @@ fn main() {
         explicit: Some("docs-examples/data/app-commented.json".into()),
         ..FileOptions::new(Box::new(CommentedJson))
     };
+    // docgen:end
     for (format, options) in [
         ("yaml", yaml),
         ("toml", toml),

@@ -4,6 +4,7 @@ use docs_examples::subcommands::ToolConfig;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // docgen:region command
     let cmd = Command::new("tool")
         .subcommand(Command::new("serve").arg(Arg::new("name")))
         .subcommand(
@@ -13,18 +14,25 @@ fn main() {
                     .action(ArgAction::SetTrue),
             ),
         );
+    // docgen:end
+    // docgen:region load
     let result = Configulator::<ToolConfig>::new()
         .with_cli_command(cmd)
         .with_cli_args(args)
         .load_with_matches();
+    // docgen:end
     let (config, matches) = match result {
         Ok(loaded) => loaded,
-        Err(ConfigulatorError::CLIError(e)) => e.exit(),
+        Err(ConfigulatorError::CLIError(e)) => {
+            print!("{}", e.render());
+            return;
+        }
         Err(e) => {
-            eprintln!("error: {e}");
-            std::process::exit(1);
+            println!("error: {e}");
+            return;
         }
     };
+    // docgen:region dispatch
     match matches.subcommand() {
         Some(("serve", sub)) => {
             let name = sub
@@ -41,4 +49,5 @@ fn main() {
         }
         _ => println!("no subcommand"),
     }
+    // docgen:end
 }

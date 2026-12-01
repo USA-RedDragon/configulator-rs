@@ -1,0 +1,3 @@
+host: example.com
+port: 9000
+workers: 0

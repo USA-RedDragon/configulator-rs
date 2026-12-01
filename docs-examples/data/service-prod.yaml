@@ -1,0 +1,4 @@
+log-level: error
+http:
+  host: example.com
+  port: 443

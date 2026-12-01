@@ -22,3 +22,15 @@ where
         })
     }
 }
+
+pub fn loader_for<C>(path: &std::path::Path) -> Box<dyn FileLoader<C>>
+where
+    C: HasShadow + 'static,
+    C::Shadow: DeserializeOwned,
+{
+    match path.extension().and_then(|e| e.to_str()) {
+        Some("toml") => configulator::serde_loader(|s| toml::from_str(s)),
+        Some("json") => configulator::serde_loader(|s| serde_json::from_str(s)),
+        _ => configulator::serde_loader(|s| serde_yaml_ng::from_str(s)),
+    }
+}
