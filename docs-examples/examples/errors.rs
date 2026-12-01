@@ -5,7 +5,7 @@ use configulator::{
     serde_loader, CLIFlagOptions, Configulator, ConfigulatorError, EnvironmentVariableOptions,
     FileOptions,
 };
-use docs_examples::conflicts::{TwoPorts, Verbose};
+use docs_examples::conflicts::{OutOfRange, Ranged, TwoPorts, Verbose};
 use docs_examples::first_config::AppConfig;
 use docs_examples::required::Service;
 use docs_examples::validate::Limits;
@@ -54,6 +54,40 @@ fn shown<C: std::fmt::Debug>(result: Result<C, ConfigulatorError>) -> String {
         Err(e) => e.to_string(),
     }
 }
+
+// docgen:region handle
+fn handle(result: Result<AppConfig, ConfigulatorError>) -> String {
+    match result {
+        Ok(config) => format!("loaded {config:?}"),
+        Err(ConfigulatorError::CLIError(e)) => {
+            format!("clap kind {:?}, exit code {}", e.kind(), e.exit_code())
+        }
+        Err(ConfigulatorError::ParseError {
+            path,
+            source,
+            value,
+            message,
+        }) => format!("path={path} source={source} value={value} message={message}"),
+        Err(ConfigulatorError::Required { path }) => format!("required path={path}"),
+        Err(e) => format!("other: {e}"),
+    }
+}
+// docgen:end
+
+// docgen:region downcast
+fn describe_validation(result: Result<Ranged, ConfigulatorError>) -> String {
+    match result {
+        Err(ConfigulatorError::ValidationError(cause)) => {
+            match cause.downcast_ref::<OutOfRange>() {
+                Some(range) => format!("value={} max={}", range.value, range.max),
+                None => format!("other validation error: {cause}"),
+            }
+        }
+        Err(e) => format!("other: {e}"),
+        Ok(config) => format!("loaded {config:?}"),
+    }
+}
+// docgen:end
 
 fn main() {
     let case = std::env::args().nth(1).unwrap_or_default();
@@ -138,6 +172,30 @@ fn main() {
                 .with_cli_flags(flags())
                 .with_cli_args(vec![])
                 .load_without_validation(),
+        ),
+        "handle-parse" => handle(
+            Configulator::<AppConfig>::new()
+                .with_environment_variables(env("MYAPP_"))
+                .with_env_vars(vars(&[("MYAPP_HTTP_PORT", "eighty")]))
+                .load_without_validation(),
+        ),
+        "handle-help" => handle(
+            Configulator::<AppConfig>::new()
+                .with_cli_flags(flags())
+                .with_cli_args(args(&["--help"]))
+                .load_without_validation(),
+        ),
+        "handle-usage" => handle(
+            Configulator::<AppConfig>::new()
+                .with_cli_flags(flags())
+                .with_cli_args(args(&["--http.prot", "9000"]))
+                .load_without_validation(),
+        ),
+        "downcast" => describe_validation(
+            Configulator::<Ranged>::new()
+                .with_environment_variables(env("MYAPP_"))
+                .with_env_vars(vars(&[("MYAPP_WORKERS", "100")]))
+                .load(),
         ),
         other => {
             eprintln!("unknown case {other:?}");
