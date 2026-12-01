@@ -1,0 +1,4 @@
+region: us-east-1
+servers:
+  - addr: a.example.com
+  - weight: 3

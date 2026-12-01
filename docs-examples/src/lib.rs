@@ -2,6 +2,7 @@
 
 pub mod attributes;
 pub mod conflicts;
+pub mod custom_guide;
 pub mod custom_types;
 pub mod env_vars;
 pub mod file_formats;
@@ -13,11 +14,16 @@ pub mod layers;
 pub mod load_file;
 pub mod migrate;
 pub mod naming;
+pub mod report_app;
 pub mod required;
+pub mod required_app;
 pub mod secrets;
+pub mod secrets_app;
 pub mod start_config;
 pub mod start_required;
 pub mod subcommands;
 pub mod subcommands_derive;
 pub mod types;
+pub mod types_concept;
 pub mod validate;
+pub mod validate_app;
