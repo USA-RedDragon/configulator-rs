@@ -114,20 +114,26 @@ fn parse_field_attrs(attrs: &[syn::Attribute]) -> Result<FieldAttrs, syn::Error>
             } else if meta.path.is_ident("required") {
                 out.required = true;
             } else if meta.path.is_ident("short") {
-                let value = meta.value()?;
-                if let Ok(lit) = value.parse::<syn::LitChar>() {
-                    out.short = Some(lit.value());
-                } else {
-                    let lit: syn::LitStr = value.parse()?;
-                    let val = lit.value();
-                    let mut chars = val.chars();
-                    match (chars.next(), chars.next()) {
-                        (Some(c), None) => out.short = Some(c),
-                        _ => {
-                            return Err(
-                                meta.error("`short` must be a single character, e.g. short = 'p'")
-                            )
+                let lit: syn::Lit = meta.value()?.parse()?;
+                let one = match &lit {
+                    syn::Lit::Char(c) => Some(c.value()),
+                    syn::Lit::Str(s) => {
+                        let val = s.value();
+                        let mut chars = val.chars();
+                        match (chars.next(), chars.next()) {
+                            (Some(c), None) => Some(c),
+                            _ => None,
                         }
+                    }
+                    _ => None,
+                };
+                match one {
+                    Some(c) => out.short = Some(c),
+                    None => {
+                        return Err(syn::Error::new_spanned(
+                            &lit,
+                            "`short` must be one character, such as short = 'p'",
+                        ))
                     }
                 }
             } else if meta.path.is_ident("env") {
@@ -351,7 +357,7 @@ fn build_model(
                 if env != "-" {
                     return Err(syn::Error::new_spanned(
                         field,
-                        "`env = \"...\"` opt-in on a collection: collections are file-only (SPEC rule 6)",
+                        "`env = \"...\"` opt-in on a collection: collections are read only from files",
                     ));
                 }
             }
@@ -359,7 +365,7 @@ fn build_model(
                 if flag != "-" {
                     return Err(syn::Error::new_spanned(
                         field,
-                        "`flag = \"...\"` opt-in on a collection: collections are file-only (SPEC rule 6)",
+                        "`flag = \"...\"` opt-in on a collection: collections are read only from files",
                     ));
                 }
             }
@@ -1592,7 +1598,7 @@ mod tests {
             r#"struct Foo { #[configulator(name = "t", env = "T")] t: std::collections::HashMap<String, String> }"#,
         )
         .unwrap_err();
-        assert!(err.to_string().contains("file-only"));
+        assert!(err.to_string().contains("read only from files"));
         assert!(derive(
             r#"struct Foo { #[configulator(name = "t", env = "T", flag = "tt")] t: Vec<String> }"#
         )

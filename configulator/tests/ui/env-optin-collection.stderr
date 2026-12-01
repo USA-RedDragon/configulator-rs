@@ -1,4 +1,4 @@
-error: `env = "..."` opt-in on a collection: collections are file-only (SPEC rule 6)
+error: `env = "..."` opt-in on a collection: collections are read only from files
  --> tests/ui/env-optin-collection.rs:5:5
   |
 5 | /     #[configulator(name = "labels", env = "LABELS")]
