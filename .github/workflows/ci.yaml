@@ -92,7 +92,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - name: Check the generated parts of the docs
-        uses: USA-RedDragon/docgen@7d6629554a50b85651decdfff648fe7a26c5c645 # v0.2.2
+        uses: USA-RedDragon/docgen@88944cb0f305af8d855e7b702617603305971bb4 # v0.2.3
         with:
           version: v0.2.1
 
